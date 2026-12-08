@@ -1,6 +1,6 @@
 (function () {
   // ===== EDIT THESE =====
-  var BRAND = 'MyBrand';
+  var BRAND = 'publixxo';
   var LINKS = [
     { label: 'Home', href: '/' },
     { label: 'video genrator', href: '/images-voices-to-video.html' },
