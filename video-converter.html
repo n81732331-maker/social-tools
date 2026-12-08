@@ -36,6 +36,7 @@
 </style>
 </head>
 <body>
+ <div id="navbar"></div>
 <div class="wrap">
   <h1>🔄 Video Converter <small>(runs in your browser — nothing is uploaded)</small></h1>
   <div id="warn" class="warn hide"></div>
@@ -3919,5 +3920,6 @@ $('file').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; 
 $('drop').addEventListener('drop', e => addFiles([...e.dataTransfer.files]));
 window.addEventListener('dragover', e => e.preventDefault()); window.addEventListener('drop', e => e.preventDefault());
 </script>
+ <script src="/navbar.js"></script>
 </body>
 </html>
