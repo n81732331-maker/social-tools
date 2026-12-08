@@ -3,7 +3,7 @@
   var BRAND = 'publixxo';
   var LINKS = [
     { label: 'Home', href: '/' },
-    { label: 'video genrator', href: '/images-voices-to-video.html' },
+    { label: 'video maker', href: '/images-voices-to-video.html' },
     { label: 'video converter', href: '/video-converter.html' },
     { label: 'Contact', href: '/contact.html' }
   ];
