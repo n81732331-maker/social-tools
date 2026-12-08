@@ -1,0 +1,260 @@
+<div class="iv-wrap">
+<div class="iv-box">
+  <h2>Images + Voices → Video (Fast)</h2>
+
+  <label>Images (multiple; select again to add more)</label>
+  <input type="file" id="iv-imgs" accept="image/*" multiple>
+  <div class="iv-list" id="iv-imgList"></div>
+
+  <label>Voices / Audio (multiple, played in order)</label>
+  <input type="file" id="iv-auds" accept="audio/*" multiple>
+  <div class="iv-list" id="iv-audList"></div>
+
+  <div class="iv-row">
+    <div>
+      <label>Video Size</label>
+      <select id="iv-size">
+        <option value="1280x720">Landscape 1280×720</option>
+        <option value="1920x1080">Landscape 1920×1080</option>
+        <option value="720x1280">Reel 720×1280</option>
+        <option value="1080x1920">Reel 1080×1920</option>
+        <option value="1080x1080">Square 1080×1080</option>
+      </select>
+    </div>
+    <div>
+      <label>Image Fit</label>
+      <select id="iv-fit">
+        <option value="cover">Cover (crop)</option>
+        <option value="contain">Contain (full image)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="iv-row">
+    <div>
+      <label>Image Timing</label>
+      <select id="iv-mode">
+        <option value="auto">Auto (spread evenly across the audio)</option>
+        <option value="fixed">Fixed seconds per image</option>
+      </select>
+    </div>
+    <div>
+      <label>Seconds / image</label>
+      <input type="number" id="iv-sec" value="5" min="1" step="1">
+    </div>
+  </div>
+
+  <button id="iv-go">Create Video</button>
+  <progress id="iv-bar" value="0" max="100"></progress>
+  <div id="iv-status"></div>
+  <canvas id="iv-cv"></canvas>
+  <a id="iv-dl">Download Video</a>
+</div>
+</div>
+
+<style>
+  .iv-wrap{font-family:system-ui,Arial,sans-serif;color:#e2e8f0;display:flex;justify-content:center;padding:20px}
+  .iv-box{background:#1e293b;padding:24px;border-radius:14px;width:100%;max-width:600px;box-sizing:border-box}
+  .iv-box h2{margin-top:0;color:#fff}
+  .iv-box label{display:block;margin:14px 0 6px;font-size:14px;color:#94a3b8}
+  .iv-box input[type=file],.iv-box input[type=number],.iv-box select{width:100%;box-sizing:border-box;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:8px;color:#e2e8f0}
+  .iv-row{display:flex;gap:12px}
+  .iv-row>div{flex:1}
+  #iv-go{width:100%;margin-top:20px;padding:12px;border:0;border-radius:8px;background:#3b82f6;color:#fff;font-size:16px;cursor:pointer}
+  #iv-go:disabled{background:#475569;cursor:not-allowed}
+  #iv-cv{width:100%;margin-top:16px;border-radius:8px;background:#000;display:none}
+  #iv-status{margin-top:12px;font-size:14px;color:#fbbf24;word-break:break-word}
+  #iv-dl{display:none;margin-top:14px;text-align:center;padding:12px;background:#22c55e;color:#fff;border-radius:8px;text-decoration:none;cursor:pointer}
+  #iv-bar{width:100%;margin-top:10px;display:none}
+  .iv-list{font-size:12px;color:#94a3b8;margin-top:6px;max-height:140px;overflow:auto}
+  .iv-item{display:flex;align-items:center;gap:6px;padding:3px 0}
+  .iv-item span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .iv-item button{background:#334155;color:#e2e8f0;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js"></script>
+<script>
+(function(){
+const $ = id => document.getElementById(id);
+const setStatus = t => $('iv-status').textContent = t;
+const nextTick = () => new Promise(r => setTimeout(r, 0));
+
+let imgFiles = [], audFiles = [];
+
+function renderList(el, arr){
+  el.innerHTML = '';
+  arr.forEach((f, i) => {
+    const d = document.createElement('div');
+    d.className = 'iv-item';
+    d.innerHTML = '<span>' + (i+1) + '. ' + f.name.replace(/</g,'&lt;') + '</span>';
+    [['↑',-1],['↓',1],['✕',0]].forEach(([t, dir]) => {
+      const b = document.createElement('button');
+      b.textContent = t;
+      b.onclick = () => {
+        if(dir === 0) arr.splice(i, 1);
+        else {
+          const j = i + dir;
+          if(j < 0 || j >= arr.length) return;
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        renderList(el, arr);
+      };
+      d.appendChild(b);
+    });
+    el.appendChild(d);
+  });
+}
+
+$('iv-imgs').onchange = e => { imgFiles.push(...e.target.files); e.target.value = ''; renderList($('iv-imgList'), imgFiles); };
+$('iv-auds').onchange = e => { audFiles.push(...e.target.files); e.target.value = ''; renderList($('iv-audList'), audFiles); };
+
+const SR = 44100;
+
+async function encodeAllAudio(audioEncoder, onProgress){
+  const ac = new (window.AudioContext || window.webkitAudioContext)({sampleRate: SR});
+  let offset = 0;
+  for(let i = 0; i < audFiles.length; i++){
+    onProgress(i);
+    const buf = await ac.decodeAudioData(await audFiles[i].arrayBuffer());
+    const L = buf.getChannelData(0);
+    const R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L;
+    const CH = SR;
+    for(let s = 0; s < buf.length; s += CH){
+      const n = Math.min(CH, buf.length - s);
+      const data = new Float32Array(n * 2);
+      data.set(L.subarray(s, s + n), 0);
+      data.set(R.subarray(s, s + n), n);
+      const ad = new AudioData({
+        format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2,
+        timestamp: Math.round((offset + s) / SR * 1e6), data
+      });
+      while(audioEncoder.encodeQueueSize > 30) await nextTick();
+      audioEncoder.encode(ad);
+      ad.close();
+    }
+    offset += buf.length;
+    await nextTick();
+  }
+  ac.close();
+  return offset / SR;
+}
+
+$('iv-go').onclick = async () => {
+  if(!imgFiles.length || !audFiles.length){
+    setStatus('Select at least 1 image and 1 audio file.'); return;
+  }
+  if(!window.VideoEncoder || !window.AudioEncoder){
+    setStatus('WebCodecs is not available in this browser. Use the latest Chrome / Edge.'); return;
+  }
+
+  const btn = $('iv-go'), bar = $('iv-bar'), dl = $('iv-dl');
+  btn.disabled = true; dl.style.display = 'none';
+  bar.style.display = 'block'; bar.value = 0;
+
+  try{
+    const [w, h] = $('iv-size').value.split('x').map(Number);
+    const fit = $('iv-fit').value;
+    const mode = $('iv-mode').value;
+    const sec = Math.max(1, +$('iv-sec').value || 5);
+    const FPS = 6;
+
+    const cv = $('iv-cv');
+    cv.width = w; cv.height = h; cv.style.display = 'block';
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+
+    const target = new Mp4Muxer.ArrayBufferTarget();
+    const muxer = new Mp4Muxer.Muxer({
+      target,
+      video: {codec: 'avc', width: w, height: h, frameRate: FPS},
+      audio: {codec: 'aac', numberOfChannels: 2, sampleRate: SR},
+      fastStart: 'in-memory'
+    });
+
+    const audioEncoder = new AudioEncoder({
+      output: (c, m) => muxer.addAudioChunk(c, m),
+      error: e => { console.error(e); setStatus('Audio error: ' + e.message); }
+    });
+    audioEncoder.configure({codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, bitrate: 128000});
+
+    const dur = await encodeAllAudio(audioEncoder, i => {
+      setStatus(`Processing audio ${i+1}/${audFiles.length}...`);
+      bar.value = (i / audFiles.length) * 15;
+    });
+    await audioEncoder.flush();
+    audioEncoder.close();
+
+    let vCfg = {codec: 'avc1.640032', width: w, height: h, bitrate: 1500000, framerate: FPS};
+    const sup = await VideoEncoder.isConfigSupported(vCfg);
+    if(!sup.supported){
+      vCfg.codec = 'avc1.42001f';
+      const s2 = await VideoEncoder.isConfigSupported(vCfg);
+      if(!s2.supported) throw new Error('The video encoder does not support this size/codec.');
+    }
+    const videoEncoder = new VideoEncoder({
+      output: (c, m) => muxer.addVideoChunk(c, m),
+      error: e => { console.error(e); setStatus('Video error: ' + e.message); }
+    });
+    videoEncoder.configure(vCfg);
+
+    const totalFrames = Math.ceil(dur * FPS);
+    const n = imgFiles.length;
+    let curIdx = -1, bmp = null, forceKey = true;
+    const t0 = performance.now();
+
+    for(let f = 0; f < totalFrames; f++){
+      const t = f / FPS;
+      const idx = mode === 'fixed'
+        ? Math.floor(t / sec) % n
+        : Math.min(n - 1, Math.floor(t / dur * n));
+
+      if(idx !== curIdx){
+        if(bmp) bmp.close();
+        bmp = await createImageBitmap(imgFiles[idx]);
+        const iw = bmp.width, ih = bmp.height;
+        const scale = fit === 'cover' ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih);
+        const dw = iw * scale, dh = ih * scale;
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(bmp, (w - dw) / 2, (h - dh) / 2, dw, dh);
+        curIdx = idx; forceKey = true;
+      }
+
+      const frame = new VideoFrame(cv, {timestamp: Math.round(t * 1e6), duration: Math.round(1e6 / FPS)});
+      videoEncoder.encode(frame, {keyFrame: forceKey || f % 60 === 0});
+      frame.close();
+      forceKey = false;
+
+      while(videoEncoder.encodeQueueSize > 20) await nextTick();
+
+      if(f % 60 === 0){
+        const p = f / totalFrames;
+        bar.value = 15 + p * 85;
+        const el = (performance.now() - t0) / 1000;
+        const eta = p > 0.02 ? Math.round(el / p - el) : '...';
+        setStatus(`Creating video... ${Math.round(p*100)}%  (~${eta}s left)`);
+        await nextTick();
+      }
+    }
+    if(bmp) bmp.close();
+
+    setStatus('Finalizing...');
+    await videoEncoder.flush();
+    videoEncoder.close();
+    muxer.finalize();
+
+    const blob = new Blob([target.buffer], {type: 'video/mp4'});
+    dl.href = URL.createObjectURL(blob);
+    dl.download = 'output.mp4';
+    dl.textContent = 'Download Video (.mp4)';
+    dl.style.display = 'block';
+    bar.value = 100;
+    const total = Math.round((performance.now() - t0) / 1000);
+    setStatus(`Done! MP4 ready. ${Math.round(dur/60)} min video created in ${total}s.`);
+  }catch(err){
+    console.error(err);
+    setStatus('Error: ' + err.message);
+  }
+  btn.disabled = false;
+};
+})();
+</script>
