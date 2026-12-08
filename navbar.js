@@ -3,8 +3,8 @@
   var BRAND = 'MyBrand';
   var LINKS = [
     { label: 'Home', href: '/' },
-    { label: 'About', href: '/about.html' },
-    { label: 'Services', href: '/services.html' },
+    { label: 'video genrator', href: '/images-voices-to-video.html' },
+    { label: 'video converter', href: '/video-converter.html' },
     { label: 'Contact', href: '/contact.html' }
   ];
   var CTA = { label: 'Get Started', href: '/contact.html' };
