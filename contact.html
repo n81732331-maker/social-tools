@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact Us</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:#f1f5f9;color:#0f172a}
+  .ct-hero{background:#0f172a;color:#fff;text-align:center;padding:60px 20px}
+  .ct-hero h1{margin:0 0 10px;font-size:36px}
+  .ct-hero p{margin:0;color:#94a3b8;font-size:17px}
+  .ct-wrap{max-width:1000px;margin:-30px auto 60px;padding:0 20px;display:grid;grid-template-columns:1fr 1.3fr;gap:24px}
+  .ct-card{background:#fff;border-radius:14px;padding:28px;box-shadow:0 6px 24px rgba(15,23,42,.08)}
+  .ct-card h2{margin:0 0 18px;font-size:22px}
+  .ct-item{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid #e2e8f0;text-decoration:none;color:inherit}
+  .ct-item:last-of-type{border:0}
+  .ct-ico{width:44px;height:44px;border-radius:50%;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+  .ct-item small{display:block;color:#64748b;font-size:13px}
+  .ct-item strong{font-size:16px}
+  .ct-btns{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .ct-btn{flex:1;text-align:center;padding:12px;border-radius:8px;text-decoration:none;font-weight:600;color:#fff;min-width:120px}
+  .ct-call{background:#3b82f6}
+  .ct-wa{background:#22c55e}
+  label{display:block;margin:14px 0 6px;font-size:14px;color:#475569}
+  input,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
+  input:focus,textarea:focus{outline:2px solid #3b82f6;border-color:transparent}
+  textarea{min-height:120px;resize:vertical}
+  button.ct-send{width:100%;margin-top:18px;padding:13px;border:0;border-radius:8px;background:#22c55e;color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+  button.ct-send:hover{background:#16a34a}
+  .ct-note{font-size:12px;color:#64748b;margin-top:10px;text-align:center}
+  @media(max-width:800px){.ct-wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div id="navbar"></div>
+
+<section class="ct-hero">
+  <h1>Contact Us</h1>
+  <p>Have a question or a project in mind? Get in touch with us.</p>
+</section>
+
+<div class="ct-wrap">
+  <div class="ct-card">
+    <h2>Get in touch</h2>
+    <a class="ct-item" href="tel:+923015394177">
+      <div class="ct-ico">📞</div>
+      <div><small>Phone</small><strong>0301 5394177</strong></div>
+    </a>
+    <a class="ct-item" href="https://wa.me/923015394177" target="_blank" rel="noopener">
+      <div class="ct-ico">💬</div>
+      <div><small>WhatsApp</small><strong>0301 5394177</strong></div>
+    </a>
+    <div class="ct-item">
+      <div class="ct-ico">🕒</div>
+      <div><small>Working hours</small><strong>Mon – Sat, 9:00 AM – 6:00 PM</strong></div>
+    </div>
+    <div class="ct-btns">
+      <a class="ct-btn ct-call" href="tel:+923015394177">Call Now</a>
+      <a class="ct-btn ct-wa" href="https://wa.me/923015394177" target="_blank" rel="noopener">WhatsApp</a>
+    </div>
+  </div>
+
+  <div class="ct-card">
+    <h2>Send us a message</h2>
+    <form id="ct-form">
+      <label for="ct-name">Your name</label>
+      <input id="ct-name" type="text" required>
+      <label for="ct-phone">Phone number</label>
+      <input id="ct-phone" type="tel">
+      <label for="ct-msg">Message</label>
+      <textarea id="ct-msg" required></textarea>
+      <button class="ct-send" type="submit">Send via WhatsApp</button>
+      <div class="ct-note">Your message will open in WhatsApp, ready to send.</div>
+    </form>
+  </div>
+</div>
+
+<script>
+document.getElementById('ct-form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var name = document.getElementById('ct-name').value.trim();
+  var phone = document.getElementById('ct-phone').value.trim();
+  var msg = document.getElementById('ct-msg').value.trim();
+  var text = 'Hello, my name is ' + name + '.' + (phone ? '\nPhone: ' + phone : '') + '\n\n' + msg;
+  window.open('https://wa.me/923015394177?text=' + encodeURIComponent(text), '_blank');
+});
+</script>
+<script src="/navbar.js"></script>
+</body>
+</html>
