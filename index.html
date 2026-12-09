@@ -39,6 +39,8 @@
   .tl{border:1px solid #2a2f3a;border-radius:8px;padding:10px;margin-bottom:8px}
   .bar{height:10px;background:#2a2f3a;border-radius:6px;overflow:hidden;margin-top:10px}
   .bar div{height:100%;width:0;background:#4ade80}
+  .bar.ind div{width:35%!important;animation:ind 1.1s ease-in-out infinite}
+  @keyframes ind{0%{margin-left:-35%}100%{margin-left:100%}}
   #msg{font-size:13px;color:#9aa3b2;margin-top:8px}
   a.dl{display:inline-block;margin-top:10px;background:#4ade80;color:#06210f;padding:10px 18px;border-radius:8px;font-weight:700;text-decoration:none}
   .pbar{display:flex;gap:10px;align-items:center;margin-top:10px}
@@ -2108,7 +2110,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
 const $ = id => document.getElementById(id);
 const vid = $('vid'), box = $('box'), pv = $('pv'), pctx = pv.getContext('2d');
 let VW=0, VH=0, crop={x:0,y:0,w:0,h:0}, rot=0, fileName='video';
-let srcFile=null, musicFile=null, fastBusy=false, cancelFast=false;
+let srcFile=null, musicFile=null, fastBusy=false, cancelFast=false, progBase=0;
 let P={}, recording=false, recorder=null, wmImg=null, musicLoaded=false;
 let actx=null, vgain, mgain, monitor, adest;
 const mus = new Audio(); mus.loop = true;
@@ -2546,12 +2548,14 @@ async function encodeAudio(muxer, apick, wantOrig, wantMusic, start, end){
     s.connect(g); g.connect(master); s.start(0);
   }
   const rendered = await off.startRendering();
+  $('prog').parentElement.classList.remove('ind');
   const c0 = rendered.getChannelData(0), c1 = rendered.getChannelData(1);
   let aerr = null;
   const aenc = new AudioEncoder({output: (c, m) => muxer.addAudioChunk(c, m), error: e => aerr = e});
   aenc.configure(apick.cfg);
   for (let o = 0; o < n; o += 4096) {
     if (cancelFast) throw new Error('cancel');
+    if ((o / 4096) % 40 === 0) { $('prog').style.width = (o / n * progBase * 100).toFixed(1) + '%'; $('msg').textContent = 'Step 1: encoding audio… ' + Math.round(o / n * 100) + '%'; }
     const len = Math.min(4096, n - o), data = new Float32Array(len * 2);
     data.set(c0.subarray(o, o + len), 0); data.set(c1.subarray(o, o + len), len);
     const ad = new AudioData({format: 'f32-planar', sampleRate: SR, numberOfFrames: len, numberOfChannels: 2, timestamp: Math.round(o / SR * 1e6), data});
@@ -2574,6 +2578,7 @@ async function fastExport(hw){
 
   fastBusy = true; cancelFast = false; vid.pause();
   $('ctl').disabled = true; $('out').innerHTML = ''; $('prog').style.width = '0'; $('stop').classList.remove('hide');
+  $('prog').parentElement.classList.add('ind'); progBase = 0;
   let dec = null, enc = null, fatal = null;
   try {
     $('msg').textContent = 'Checking file…';
@@ -2609,7 +2614,9 @@ async function fastExport(hw){
     if (apick) mcfg.audio = {codec: apick.mux, numberOfChannels: 2, sampleRate: 48000};
     const muxer = new Mp4Muxer.Muxer(mcfg);
 
-    if (apick) { $('msg').textContent = 'Processing audio…'; await encodeAudio(muxer, apick, wantOrig, wantMusic, start, end); }
+    progBase = apick ? 0.1 : 0;   // audio = first 10% of the bar, video = the rest
+    if (apick) { $('msg').textContent = 'Step 1: reading the audio track (long videos take a while)…'; await encodeAudio(muxer, apick, wantOrig, wantMusic, start, end); }
+    $('prog').parentElement.classList.remove('ind');
 
     // ---- video: decode -> render -> encode ----
     enc = new VideoEncoder({output: (c, m) => muxer.addVideoChunk(c, m), error: e => fatal = e});
@@ -2644,9 +2651,10 @@ async function fastExport(hw){
           enc.encode(vf, {keyFrame: k % (fps * 2) === 0}); vf.close();
           k++;
           if (k % 8 === 0) {
-            $('prog').style.width = (k / totalFrames * 100).toFixed(1) + '%';
+            const overall = progBase + k / totalFrames * (1 - progBase);
+            $('prog').style.width = (overall * 100).toFixed(1) + '%';
             const el = (performance.now() - wall0) / 1000;
-            $('msg').textContent = `Fast export: ${Math.round(k / totalFrames * 100)}%  (${(k / Math.max(el, 0.1)).toFixed(0)} fps)`;
+            $('msg').textContent = `Step 2: converting video ${Math.round(overall * 100)}%  (${(k / Math.max(el, 0.1)).toFixed(0)} fps)`;
           }
         }
       } catch (e) { fatal = e; }
@@ -2700,7 +2708,7 @@ async function fastExport(hw){
   } finally {
     try { if (dec && dec.state !== 'closed') dec.close(); } catch (e) {}
     try { if (enc && enc.state !== 'closed') enc.close(); } catch (e) {}
-    fastBusy = false; $('ctl').disabled = false; $('stop').classList.add('hide');
+    fastBusy = false; $('ctl').disabled = false; $('stop').classList.add('hide'); $('prog').parentElement.classList.remove('ind');
   }
 }
 
