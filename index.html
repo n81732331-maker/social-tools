@@ -53,7 +53,6 @@
 </style>
 </head>
 <body>
- <div id="navbar"></div>
 <div class="wrap">
   <h1>🎬 Video Editor (crop • trim • rotate • filters • text • logo • audio • speed • fade)</h1>
 
@@ -73,11 +72,11 @@
           <span id="tm">0:00.0 / 0:00.0</span>
           <div id="tl"><div id="tsel"></div><i id="ph"></i><i class="th" id="hs"></i><i class="th" id="he"></i></div>
         </div>
-        <div class="cap">▶ Play/Pause (or Space key). Drag the green handles to trim. Drag on the video to draw a new crop box, or move/resize the existing box. Click on the video = play/pause.</div>
+        <div class="cap">▶ Play/Pause (or Space key). Drag the green handles to trim. Drag on the video to draw a new crop box, or move/resize the existing box. Click the video = play/pause.</div>
         <div class="cap">Final output preview (what will be saved):</div>
         <canvas id="pv"></canvas>
         <div class="row" style="margin-top:10px">
-          <button class="sec" id="snap">📸 Frame PNG save</button>
+          <button class="sec" id="snap">📸 Save frame as PNG</button>
         </div>
       </div>
     </div>
@@ -164,7 +163,7 @@
               <label>Fade in (sec) <input type="number" id="fin" value="0" min="0" step="0.5"></label>
               <label>Fade out (sec) <input type="number" id="fout" value="0" min="0" step="0.5"></label>
             </div>
-            <div class="cap">The video fades from/to black, and the audio fades along with it.</div>
+            <div class="cap">The video fades from/to black and the audio fades along with it.</div>
           </div>
 
           <div class="tab" id="t9">
@@ -174,8 +173,8 @@
               </label>
               <label>FPS <select id="fps"><option>24</option><option selected>30</option><option>60</option></select></label>
               <label>Quality <select id="bitrate"><option value="2">Low (2 Mbps)</option><option value="5">Medium (5)</option><option value="8" selected>High (8)</option><option value="16">Max (16)</option></select></label>
-              <label>Save mode <select id="mode"><option value="fast">⚡ Fast (quick, MP4)</option><option value="rt">Real-time (legacy)</option></select></label>
-              <label>Format (real-time only) <select id="fmt"><option value="auto">Auto</option><option value="mp4">MP4</option><option value="webm">WebM</option></select></label>
+              <label>Save mode <select id="mode"><option value="fast">⚡ Fast (MP4)</option><option value="rt">Real-time (compatible, slower)</option></select></label>
+              <label>Format (real-time mode only) <select id="fmt"><option value="auto">Auto</option><option value="mp4">MP4</option><option value="webm">WebM</option></select></label>
             </div>
           </div>
         </fieldset>
@@ -2143,7 +2142,7 @@ function addText(){
   d.innerHTML = `<div class="row">
     <label>Text <input type="text" class="t-text" placeholder="Type here"></label>
     <label>Start <input type="number" class="t-s" value="0" min="0" step="0.1"></label>
-    <label>End (0=end) <input type="number" class="t-e" value="0" min="0" step="0.1"></label></div>
+    <label>End (0 = till the end) <input type="number" class="t-e" value="0" min="0" step="0.1"></label></div>
     <div class="row">
     <label>X % <input type="number" class="t-x" value="50" min="0" max="100"></label>
     <label>Y % <input type="number" class="t-y" value="85" min="0" max="100"></label>
@@ -2341,7 +2340,7 @@ async function realtimeExport(){
   if (recording) return;
   readP(); ensureAudio(); await actx.resume();
   const start = P.ts, end = Math.min(P.te, vid.duration);
-  if (end <= start) { $('msg').textContent = 'End time must be greater than Start time.'; return; }
+  if (end <= start) { $('msg').textContent = 'End time must be greater than the Start time.'; return; }
   P.te = end;
   $('ctl').disabled = true; $('out').innerHTML = ''; $('prog').style.width = '0';
 
@@ -2369,7 +2368,7 @@ async function realtimeExport(){
   vid.playbackRate = P.speed; monitor.gain.value = 0;
   if (musicLoaded) { mus.currentTime = 0; mus.play().catch(()=>{}); }
   $('stop').classList.remove('hide');
-  $('msg').textContent = `Recording… (~${Math.ceil((end-start)/P.speed)} sec needed, don't switch tabs)`;
+  $('msg').textContent = `Recording… (~${Math.ceil((end-start)/P.speed)} s, keep this tab open)`;
   recording = true; recorder.start(500);
   await vid.play();
 }
@@ -2426,7 +2425,7 @@ tl.addEventListener('pointerdown', e => {
 tl.addEventListener('pointermove', e => { if (td) tlMove(e); });
 ['pointerup','pointercancel'].forEach(ev => tl.addEventListener(ev, () => td = null));
 
-// drag on video = new crop box
+// drag on the video = new crop box
 let nd = null;
 function toV(e){
   const r = vid.getBoundingClientRect();
@@ -2447,7 +2446,7 @@ vid.addEventListener('pointermove', e => {
 });
 ['pointerup','pointercancel'].forEach(ev => vid.addEventListener(ev, () => { if (nd && !nd.moved) togglePlay(); nd = null; }));
 
-/* ================= FAST EXPORT (WebCodecs, many times faster than real-time) ================= */
+/* ================= FAST EXPORT (WebCodecs, much faster than real time) ================= */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 class FallbackError extends Error {}
 
@@ -2471,7 +2470,7 @@ async function readMoov(file){
     if (type === 'ftyp') ftyp = [off, sz]; else if (type === 'moov') { moov = [off, sz]; break; }
     off += sz;
   }
-  if (!moov) throw new FallbackError('MP4 moov box not found (probably not an MP4/MOV file)');
+  if (!moov) throw new FallbackError('MP4 "moov" box not found (not an MP4/MOV file?)');
   const parts = [];
   if (ftyp) parts.push(new Uint8Array(await file.slice(ftyp[0], ftyp[0] + ftyp[1]).arrayBuffer()));
   parts.push(new Uint8Array(await file.slice(moov[0], moov[0] + moov[1]).arrayBuffer()));
@@ -2496,12 +2495,13 @@ function getDesc(mp, id){
   }
   return undefined;
 }
-async function pickVideoEnc(W, H, fps, bitrate){
+async function pickVideoEnc(W, H, fps, bitrate, hw){
   const big = W * H > 2100000;
   const list = big ? ['avc1.640033','avc1.640034','vp09.00.51.08','av01.0.12M.08']
                    : ['avc1.64002A','avc1.640028','avc1.4D0028','avc1.42E028','vp09.00.41.08','vp09.00.40.08','av01.0.08M.08'];
   for (const codec of list) {
     const cfg = {codec, width: W, height: H, bitrate, framerate: fps};
+    if (hw) cfg.hardwareAcceleration = hw;
     if (codec.startsWith('avc1')) cfg.avc = {format: 'avc'};
     try {
       const s = await VideoEncoder.isConfigSupported(cfg);
@@ -2532,7 +2532,7 @@ async function encodeAudio(muxer, apick, wantOrig, wantMusic, start, end){
   if (wantOrig) {
     let buf;
     try { buf = await off.decodeAudioData(await srcFile.arrayBuffer()); }
-    catch (e) { throw new FallbackError('could not decode original audio'); }
+    catch (e) { throw new FallbackError('could not decode the original audio'); }
     const s = off.createBufferSource(), g = off.createGain();
     s.buffer = buf; s.playbackRate.value = P.speed; g.gain.value = P.vol;
     s.connect(g); g.connect(master); s.start(0, start, end - start);
@@ -2540,7 +2540,7 @@ async function encodeAudio(muxer, apick, wantOrig, wantMusic, start, end){
   if (wantMusic) {
     let buf;
     try { buf = await off.decodeAudioData(await musicFile.arrayBuffer()); }
-    catch (e) { throw new FallbackError('could not decode music file'); }
+    catch (e) { throw new FallbackError('could not decode the music file'); }
     const s = off.createBufferSource(), g = off.createGain();
     s.buffer = buf; s.loop = true; g.gain.value = P.mvol;
     s.connect(g); g.connect(master); s.start(0);
@@ -2562,14 +2562,14 @@ async function encodeAudio(muxer, apick, wantOrig, wantMusic, start, end){
   if (aerr) throw new FallbackError('audio encode error');
 }
 
-async function fastExport(){
+async function fastExport(hw){
   if (!(window.VideoDecoder && window.VideoEncoder && window.AudioEncoder && window.AudioData && window.EncodedVideoChunk && window.VideoFrame && window.MP4Box && window.Mp4Muxer))
     throw new FallbackError('WebCodecs is not available in this browser (use Chrome/Edge)');
   if (!srcFile) throw new FallbackError('source file not found');
   readP();
   const wall0 = performance.now();
   const start = P.ts, end = Math.min(P.te, vid.duration);
-  if (end <= start) { $('msg').textContent = 'End time must be greater than Start time.'; return; }
+  if (end <= start) { $('msg').textContent = 'End time must be greater than the Start time.'; return; }
   P.te = end;
 
   fastBusy = true; cancelFast = false; vid.pause();
@@ -2579,12 +2579,13 @@ async function fastExport(){
     $('msg').textContent = 'Checking file…';
     const {mp, info} = await parseMp4(await readMoov(srcFile));
     if (info.isFragmented) throw new FallbackError('fragmented MP4');
-    const vt = info.videoTracks[0]; if (!vt) throw new FallbackError('video track not found');
+    const vt = info.videoTracks[0]; if (!vt) throw new FallbackError('no video track found');
     const trak = mp.getTrackById(vt.id), samples = trak.samples;
-    if (!samples || !samples.length) throw new FallbackError('video samples not found');
+    if (!samples || !samples.length) throw new FallbackError('no video samples found');
     const tsc = vt.timescale;
     const dcfg = {codec: vt.codec, codedWidth: vt.video.width, codedHeight: vt.video.height};
     const desc = getDesc(mp, vt.id); if (desc) dcfg.description = desc;
+    if (hw) dcfg.hardwareAcceleration = hw;
     const dsup = await VideoDecoder.isConfigSupported(dcfg);
     if (!dsup.supported) throw new FallbackError('no decoder available for this video codec (' + vt.codec + ')');
 
@@ -2595,13 +2596,13 @@ async function fastExport(){
     const g = geo(), W = g.W, H = g.H, fps = P.fps;
     const totalFrames = Math.max(1, Math.floor((end - start) / P.speed * fps));
     const bitrate = +$('bitrate').value * 1e6;
-    const vpick = await pickVideoEnc(W, H, fps, bitrate);
-    if (!vpick) throw new FallbackError('video encoder not supported');
+    const vpick = await pickVideoEnc(W, H, fps, bitrate, hw);
+    if (!vpick) throw new FallbackError('no video encoder available');
 
     const wantOrig = info.audioTracks.length > 0 && !P.mute && P.vol > 0;
     const wantMusic = !!musicFile && P.mvol > 0;
     let apick = null;
-    if (wantOrig || wantMusic) { apick = await pickAudioEnc(); if (!apick) throw new FallbackError('audio encoder not supported'); }
+    if (wantOrig || wantMusic) { apick = await pickAudioEnc(); if (!apick) throw new FallbackError('no audio encoder available'); }
 
     const target = new Mp4Muxer.ArrayBufferTarget();
     const mcfg = {target, video: {codec: vpick.mux, width: W, height: H, frameRate: fps}, fastStart: 'in-memory', firstTimestampBehavior: 'offset'};
@@ -2695,7 +2696,7 @@ async function fastExport(){
     if (k === 0) throw new FallbackError('no frames were produced');
     muxer.finalize();
     const blob = new Blob([target.buffer], {type: 'video/mp4'});
-    showResult(blob, 'mp4', W, H, ((performance.now() - wall0) / 1000).toFixed(1) + ' sec');
+    showResult(blob, 'mp4', W, H, ((performance.now() - wall0) / 1000).toFixed(1) + ' s');
   } finally {
     try { if (dec && dec.state !== 'closed') dec.close(); } catch (e) {}
     try { if (enc && enc.state !== 'closed') enc.close(); } catch (e) {}
@@ -2707,17 +2708,20 @@ $('go').onclick = async () => {
   if (recording || fastBusy) return;
   readP();
   if ($('mode').value === 'fast') {
-    try { await fastExport(); return; }
-    catch (e) {
-      if (e && e.message === 'cancel') { $('msg').textContent = 'Cancelled.'; $('prog').style.width = '0'; return; }
-      console.error(e);
-      $('msg').textContent = 'Fast mode failed (' + (e && e.message ? e.message : e) + '), saving in real-time mode instead…';
+    let lastErr = null;
+    for (const hw of [undefined, 'prefer-software']) {
+      try { await fastExport(hw); return; }
+      catch (e) {
+        if (e && e.message === 'cancel') { $('msg').textContent = 'Cancelled.'; $('prog').style.width = '0'; return; }
+        console.error(e); lastErr = e;
+        if (hw === undefined) $('msg').textContent = 'Retrying with the software encoder…';
+      }
     }
+    $('msg').textContent = 'Fast mode failed (' + (lastErr && lastErr.message ? lastErr.message : lastErr) + '), saving in real-time mode instead…';
   }
   await realtimeExport();
 };
 $('stop').onclick = () => { cancelFast = true; finish(); };
 </script>
- <script src="/navbar.js"></script>
 </body>
 </html>
