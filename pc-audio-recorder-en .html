@@ -1,0 +1,517 @@
+<style>
+  .sr{font-family:Segoe UI,Arial,sans-serif;max-width:440px;margin:50px auto;padding:30px;background:#fff;border-radius:20px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.15);color:#111}
+  .sr h2{margin:0 0 14px;font-size:22px}
+  .sr button,.sr .srFile{display:block;width:100%;box-sizing:border-box;padding:15px;border:0;border-radius:12px;color:#fff;font-size:16px;font-weight:700;cursor:pointer;margin-bottom:10px;text-align:center}
+  .sr button:disabled{opacity:.35;cursor:not-allowed}
+  #srShare{background:#2563eb}
+  #srShare.on{background:#16a34a}
+  #srRec{background:#ef4444}
+  #srStop{background:#111}
+  #srUnshare{background:#6b7280;font-size:13px;padding:10px}
+  .srFile{background:#7c3aed}
+  #srFileIn{display:none}
+  #srTime{font-size:30px;font-weight:700;margin:10px 0 4px;font-variant-numeric:tabular-nums}
+  #srMeter{height:10px;background:#e5e7eb;border-radius:6px;overflow:hidden;margin:6px 0 4px}
+  #srMeterBar{height:100%;width:0;background:linear-gradient(90deg,#22c55e,#facc15,#ef4444);transition:width .06s}
+  #srSig{font-size:13px;font-weight:600;color:#333;min-height:18px;margin-bottom:6px}
+  #srNow{font-size:13px;font-weight:600;color:#111;text-align:center;min-height:18px;margin-bottom:4px}
+  #srMsg{font-size:14px;color:#555;min-height:20px;margin-bottom:10px}
+  #srTrim{display:none;margin:14px 0 6px;padding:16px;background:#f3f4f6;border-radius:14px;text-align:left}
+  #srTrim h3{margin:0 0 4px;font-size:15px}
+  .srTip{font-size:12px;color:#666;margin-bottom:10px}
+  #srWave{width:100%;height:90px;display:block;background:#fff;border-radius:8px;margin-bottom:10px;cursor:crosshair;touch-action:none}
+  .sr label{display:block;font-size:13px;color:#333;margin:6px 0 2px}
+  .sr input[type=range]{width:100%}
+  .sr select{width:100%;padding:10px;border-radius:10px;border:1px solid #d1d5db;font-size:14px;background:#fff}
+  #srSel{font-size:13px;color:#555;text-align:center;margin:8px 0}
+  .srRow{display:flex;gap:8px;margin-top:8px}
+  .srRow button{margin:0;padding:12px 6px;font-size:14px}
+  .srBox{margin-top:14px;padding:12px;background:#fff;border-radius:12px;border:1px solid #e5e7eb}
+  .srBox h4{margin:0 0 6px;font-size:14px}
+  #srPrev{background:#2563eb}
+  #srPrevAll{background:#475569}
+  #srDel{background:#ef4444}
+  #srKeep{background:#f59e0b}
+  #srUndo{background:#6b7280}
+  #srAll{background:#6b7280}
+  #srGain{background:#0891b2}
+  #srNorm{background:#0d9488}
+  #srSmart{background:#7c3aed}
+  #srPvG,#srPvN,#srPvS{background:#2563eb}
+  #srDl{background:#16a34a;margin-top:12px;margin-bottom:0}
+</style>
+
+<div class="sr">
+  <h2>🎙️ PC Voice → MP3</h2>
+  <button id="srShare">1. Turn ON Audio Share</button>
+  <div id="srTime">00:00</div>
+  <div id="srMeter"><div id="srMeterBar"></div></div>
+  <div id="srSig"></div>
+  <div id="srMsg">Record audio, or upload an audio file below</div>
+  <button id="srRec" disabled>● Record</button>
+  <button id="srStop" disabled>■ Stop</button>
+
+  <label class="srFile" for="srFileIn">📂 Upload an audio file to edit</label>
+  <input type="file" id="srFileIn" accept="audio/*,video/*">
+
+  <div id="srTrim">
+    <h3>✂️ Crop / Trim Editor</h3>
+    <div class="srTip">Drag on the waveform to select any part (start, middle or end).</div>
+    <canvas id="srWave" width="340" height="90"></canvas>
+    <div id="srNow"></div>
+    <label>Start: <b id="srSL">0.0</b> s</label>
+    <input type="range" id="srS" min="0" max="10" step="0.1" value="0">
+    <label>End: <b id="srEL">0.0</b> s</label>
+    <input type="range" id="srE" min="0" max="10" step="0.1" value="10">
+    <div id="srSel"></div>
+
+    <div class="srRow">
+      <button id="srDel">🗑 Delete selected</button>
+      <button id="srKeep">✂️ Keep only selected</button>
+    </div>
+    <div class="srRow">
+      <button id="srPrev">▶ Play selected</button>
+      <button id="srPrevAll">▶ Play all</button>
+    </div>
+    <div class="srRow">
+      <button id="srUndo" disabled>↩ Undo</button>
+      <button id="srAll">Select all</button>
+    </div>
+
+    <div class="srBox">
+      <h4>🔊 Increase Volume</h4>
+      <div class="srTip">Applies to the selected part. Press "Select all" to apply to the whole audio.</div>
+      <label>Volume: <b id="srGL">2.0</b>x</label>
+      <input type="range" id="srGainR" min="0.2" max="8" step="0.1" value="2">
+      <div class="srTip"><b>Preview first:</b> press a Preview button to hear the effect. Nothing changes until you press Apply. While previewing volume you can move the slider live.</div>
+      <div class="srRow">
+        <button id="srPvG">▶ Preview Volume</button>
+        <button id="srGain">Apply Volume</button>
+      </div>
+      <div class="srRow">
+        <button id="srPvN">▶ Preview Normalize</button>
+        <button id="srNorm">Apply Normalize</button>
+      </div>
+      <div class="srRow">
+        <button id="srPvS">▶ Preview Smart Boost</button>
+        <button id="srSmart">✨ Apply Smart Boost</button>
+      </div>
+    </div>
+
+    <div class="srBox">
+      <h4>🎚️ Download Quality</h4>
+      <select id="srQ">
+        <option value="64">64 kbps (small file)</option>
+        <option value="96">96 kbps</option>
+        <option value="128" selected>128 kbps (normal)</option>
+        <option value="192">192 kbps (good)</option>
+        <option value="256">256 kbps (very good)</option>
+        <option value="320">320 kbps (best)</option>
+      </select>
+    </div>
+
+    <button id="srDl">⬇ Download MP3</button>
+  </div>
+
+  <button id="srUnshare" disabled>Stop sharing</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id);};
+  var shareBtn=$('srShare'),recBtn=$('srRec'),stopBtn=$('srStop'),unBtn=$('srUnshare'),
+      timeEl=$('srTime'),msg=$('srMsg'),trim=$('srTrim'),cv=$('srWave'),
+      sR=$('srS'),eR=$('srE'),sL=$('srSL'),eL=$('srEL'),selEl=$('srSel'),
+      prevBtn=$('srPrev'),prevAllBtn=$('srPrevAll'),delBtn=$('srDel'),keepBtn=$('srKeep'),
+      undoBtn=$('srUndo'),allBtn=$('srAll'),dlBtn=$('srDl'),
+      fileIn=$('srFileIn'),gainR=$('srGainR'),gainL=$('srGL'),gainBtn=$('srGain'),
+      normBtn=$('srNorm'),smartBtn=$('srSmart'),qSel=$('srQ'),
+      pvG=$('srPvG'),pvN=$('srPvN'),pvS=$('srPvS'),
+      meterBar=$('srMeterBar'),sigEl=$('srSig'),nowEl=$('srNow');
+  var stream,rec,chunks=[],timer,t0,audioBuf=null,peaks=null,pCtx=null,pSrc=null,pGain=null,liveMode='',smartCache=null,history=[];
+  var playPos=-1,playStart=0,playT0=0,playEnd=0,playRaf=0,mCtx=null,mRaf=0;
+
+  function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+  function num(el){return parseFloat(el.value);}
+
+  /* ---------- SHARE ---------- */
+  shareBtn.onclick=async function(){
+    if(stream)return;
+    try{
+      stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    }catch(e){msg.textContent='Share cancelled.';return;}
+    if(!stream.getAudioTracks().length){
+      stream.getTracks().forEach(function(t){t.stop();});stream=null;
+      msg.textContent='Audio was not shared. Turn ON "Share system audio" and try again.';
+      return;
+    }
+    stream.getVideoTracks()[0].onended=unshare;
+    shareBtn.textContent='✔ Share is ON';shareBtn.classList.add('on');
+    recBtn.disabled=false;unBtn.disabled=false;
+    startMeter();
+    msg.textContent='Now press Record.';
+  };
+
+  function unshare(){
+    if(rec&&rec.state!=='inactive')rec.stop();
+    if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}
+    shareBtn.textContent='1. Turn ON Audio Share';shareBtn.classList.remove('on');
+    recBtn.disabled=true;stopBtn.disabled=true;unBtn.disabled=true;
+    clearInterval(timer);stopMeter();
+  }
+  unBtn.onclick=function(){unshare();msg.textContent='Sharing stopped.';};
+
+  /* ---------- LIVE METER ---------- */
+  function startMeter(){
+    stopMeter();
+    try{
+      mCtx=new (window.AudioContext||window.webkitAudioContext)();
+      var src=mCtx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())),
+          an=mCtx.createAnalyser();an.fftSize=1024;src.connect(an);
+      var data=new Uint8Array(an.fftSize);
+      (function loop(){
+        an.getByteTimeDomainData(data);
+        var peak=0;
+        for(var i=0;i<data.length;i++){var v=Math.abs(data[i]-128)/128;if(v>peak)peak=v;}
+        meterBar.style.width=Math.min(100,peak*140)+'%';
+        sigEl.textContent=peak>0.01?'🔊 Audio is coming in':'🔇 No sound coming in right now';
+        mRaf=requestAnimationFrame(loop);
+      })();
+    }catch(e){}
+  }
+  function stopMeter(){
+    cancelAnimationFrame(mRaf);
+    if(mCtx){mCtx.close();mCtx=null;}
+    meterBar.style.width='0';sigEl.textContent='';
+  }
+
+  /* ---------- RECORD ---------- */
+  recBtn.onclick=function(){
+    stopPreview();chunks=[];trim.style.display='none';
+    rec=new MediaRecorder(new MediaStream(stream.getAudioTracks()));
+    rec.ondataavailable=function(e){if(e.data.size)chunks.push(e.data);};
+    rec.onstop=onRecorded;
+    rec.start(1000);
+    t0=Date.now();timeEl.textContent='00:00';
+    timer=setInterval(function(){timeEl.textContent=fmt(Math.floor((Date.now()-t0)/1000));},250);
+    recBtn.disabled=true;stopBtn.disabled=false;
+    msg.textContent='Recording...';
+  };
+
+  stopBtn.onclick=function(){
+    clearInterval(timer);stopBtn.disabled=true;
+    msg.textContent='Preparing...';
+    if(rec&&rec.state!=='inactive')rec.stop();
+  };
+
+  async function loadBlob(blob,okMsg){
+    var buf=await blob.arrayBuffer();
+    var ctx=new (window.AudioContext||window.webkitAudioContext)();
+    audioBuf=await ctx.decodeAudioData(buf);ctx.close();
+    history=[];undoBtn.disabled=true;
+    refresh(true);
+    trim.style.display='block';
+    msg.textContent=okMsg;
+  }
+
+  async function onRecorded(){
+    try{
+      await loadBlob(new Blob(chunks),'✔ Recording ready. Drag on the waveform to select a part.');
+    }catch(e){msg.textContent='Error: '+e.message;}
+    if(stream)recBtn.disabled=false;
+  }
+
+  /* ---------- FILE UPLOAD ---------- */
+  fileIn.onchange=async function(){
+    var f=fileIn.files&&fileIn.files[0];
+    if(!f)return;
+    stopPreview();
+    msg.textContent='Loading file...';
+    try{
+      await loadBlob(f,'✔ File loaded: '+f.name);
+      timeEl.textContent=fmt(Math.floor(audioBuf.duration));
+    }catch(e){msg.textContent='Could not open this file (unsupported format). Error: '+e.message;}
+    fileIn.value='';
+  };
+
+  /* ---------- EDITOR CORE ---------- */
+  function maxSec(){return Math.max(0.1,Math.floor(audioBuf.duration*10)/10);}
+
+  function refresh(resetSel){
+    var d=maxSec();
+    sR.max=eR.max=d;
+    if(resetSel){sR.value=0;eR.value=d;}
+    buildPeaks();updateTrim();
+  }
+
+  function buildPeaks(){
+    var data=audioBuf.getChannelData(0),w=cv.width,step=Math.max(1,Math.floor(data.length/w));
+    peaks=[];
+    for(var i=0;i<w;i++){
+      var max=0,inc=Math.max(1,Math.floor(step/40));
+      for(var j=0;j<step;j+=inc){
+        var v=Math.abs(data[i*step+j]||0);if(v>max)max=v;
+      }
+      peaks.push(Math.min(1,max));
+    }
+  }
+
+  function draw(){
+    var g=cv.getContext('2d'),w=cv.width,h=cv.height,dur=audioBuf.duration;
+    var s=Math.floor(num(sR)/dur*w),e=Math.floor(num(eR)/dur*w);
+    g.clearRect(0,0,w,h);
+    g.fillStyle='rgba(37,99,235,.12)';g.fillRect(s,0,Math.max(1,e-s),h);
+    for(var i=0;i<w;i++){
+      g.fillStyle=(i>=s&&i<=e)?'#2563eb':'#cbd5e1';
+      var bh=Math.max(1,peaks[i]*h*0.95);
+      g.fillRect(i,(h-bh)/2,1,bh);
+    }
+    g.fillStyle='#ef4444';g.fillRect(s,0,2,h);g.fillRect(Math.max(0,e-2),0,2,h);
+    if(playPos>=0){g.fillStyle='#111';g.fillRect(Math.min(w-2,playPos/dur*w),0,2,h);}
+  }
+
+  function updateTrim(){
+    var s=num(sR),e=num(eR);
+    sL.textContent=s.toFixed(1);eL.textContent=e.toFixed(1);
+    selEl.textContent='Selected: '+(e-s).toFixed(1)+' sec  |  Total: '+audioBuf.duration.toFixed(1)+' sec';
+    draw();
+  }
+
+  sR.oninput=function(){
+    if(num(sR)>num(eR)-0.1)sR.value=Math.max(0,num(eR)-0.1);
+    stopPreview();updateTrim();
+  };
+  eR.oninput=function(){
+    if(num(eR)<num(sR)+0.1)eR.value=Math.min(num(eR.max),num(sR)+0.1);
+    stopPreview();updateTrim();
+  };
+  allBtn.onclick=function(){sR.value=0;eR.value=maxSec();stopPreview();updateTrim();};
+
+  /* ---------- DRAG SELECT ON WAVEFORM ---------- */
+  var dragging=false,anchor=0;
+  function xToSec(ev){
+    var r=cv.getBoundingClientRect(),p=Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width));
+    return Math.round(p*maxSec()*10)/10;
+  }
+  cv.addEventListener('pointerdown',function(ev){
+    if(!audioBuf)return;
+    dragging=true;anchor=xToSec(ev);cv.setPointerCapture(ev.pointerId);stopPreview();
+  });
+  cv.addEventListener('pointermove',function(ev){
+    if(!dragging)return;
+    var x=xToSec(ev),a=Math.min(anchor,x),b=Math.max(anchor,x);
+    if(b-a<0.1){if(b+0.1<=maxSec())b=a+0.1;else a=b-0.1;}
+    sR.value=a;eR.value=b;updateTrim();
+  });
+  cv.addEventListener('pointerup',function(){dragging=false;});
+  cv.addEventListener('pointercancel',function(){dragging=false;});
+
+  /* ---------- EDIT ACTIONS ---------- */
+  function makeBuf(len,src){
+    return new AudioBuffer({length:len,numberOfChannels:src.numberOfChannels,sampleRate:src.sampleRate});
+  }
+  function cloneBuf(src){
+    var out=makeBuf(src.length,src);
+    for(var c=0;c<src.numberOfChannels;c++)out.getChannelData(c).set(src.getChannelData(c));
+    return out;
+  }
+  function pushHistory(){history.push(audioBuf);undoBtn.disabled=false;}
+  function selRange(){
+    var rate=audioBuf.sampleRate;
+    return [Math.floor(num(sR)*rate),Math.min(audioBuf.length,Math.floor(num(eR)*rate))];
+  }
+
+  delBtn.onclick=function(){
+    stopPreview();
+    var r=selRange(),a=r[0],b=r[1];
+    var newLen=audioBuf.length-(b-a);
+    if(newLen<=0){msg.textContent='You cannot delete the whole audio.';return;}
+    var out=makeBuf(newLen,audioBuf);
+    for(var c=0;c<audioBuf.numberOfChannels;c++){
+      var src=audioBuf.getChannelData(c),dst=out.getChannelData(c);
+      dst.set(src.subarray(0,a),0);
+      dst.set(src.subarray(b),a);
+    }
+    pushHistory();audioBuf=out;refresh(true);
+    msg.textContent='✔ Selected part deleted. The rest has been joined.';
+  };
+
+  keepBtn.onclick=function(){
+    stopPreview();
+    var r=selRange(),a=r[0],b=r[1];
+    if(b-a<=0)return;
+    var out=makeBuf(b-a,audioBuf);
+    for(var c=0;c<audioBuf.numberOfChannels;c++){
+      out.getChannelData(c).set(audioBuf.getChannelData(c).subarray(a,b));
+    }
+    pushHistory();audioBuf=out;refresh(true);
+    msg.textContent='✔ Kept only the selected part.';
+  };
+
+  undoBtn.onclick=function(){
+    if(!history.length)return;
+    stopPreview();
+    audioBuf=history.pop();
+    undoBtn.disabled=!history.length;
+    refresh(true);
+    msg.textContent='↩ Undone.';
+  };
+
+  /* ---------- VOLUME / BOOST ---------- */
+  gainR.oninput=function(){
+    gainL.textContent=num(gainR).toFixed(1);
+    if(pGain&&liveMode==='gain')pGain.gain.value=num(gainR);
+  };
+
+  function peakOf(buf,a,b){
+    var p=0;
+    for(var c=0;c<buf.numberOfChannels;c++){
+      var d=buf.getChannelData(c);
+      for(var i=a;i<b;i++){var v=Math.abs(d[i]);if(v>p)p=v;}
+    }
+    return p;
+  }
+  function scaleRange(buf,a,b,g){
+    for(var c=0;c<buf.numberOfChannels;c++){
+      var d=buf.getChannelData(c);
+      for(var i=a;i<b;i++){
+        var v=d[i]*g;
+        d[i]=v>1?1:(v<-1?-1:v);
+      }
+    }
+  }
+
+  gainBtn.onclick=function(){
+    stopPreview();
+    var r=selRange(),a=r[0],b=r[1],g=num(gainR);
+    var out=cloneBuf(audioBuf);
+    scaleRange(out,a,b,g);
+    pushHistory();audioBuf=out;refresh(false);
+    msg.textContent='✔ Volume set to '+g.toFixed(1)+'x. If the sound distorts, press Undo and use a lower volume.';
+  };
+
+  normBtn.onclick=function(){
+    stopPreview();
+    var r=selRange(),a=r[0],b=r[1];
+    var p=peakOf(audioBuf,a,b);
+    if(p<0.0001){msg.textContent='There is no sound in this part.';return;}
+    var g=0.95/p;
+    var out=cloneBuf(audioBuf);
+    scaleRange(out,a,b,g);
+    pushHistory();audioBuf=out;refresh(false);
+    msg.textContent='✔ Normalized ('+g.toFixed(1)+'x). Audio is now as loud as possible without distortion.';
+  };
+
+  async function smartRender(buf){
+    if(smartCache&&smartCache.src===buf)return smartCache.out;
+    var oc=new OfflineAudioContext(buf.numberOfChannels,buf.length,buf.sampleRate);
+    var src=oc.createBufferSource();src.buffer=buf;
+    var comp=oc.createDynamicsCompressor();
+    comp.threshold.value=-45;comp.knee.value=30;comp.ratio.value=8;
+    comp.attack.value=0.005;comp.release.value=0.2;
+    src.connect(comp);comp.connect(oc.destination);src.start();
+    var res=await oc.startRendering();
+    var p=peakOf(res,0,res.length);
+    if(p>0.0001)scaleRange(res,0,res.length,0.95/p);
+    smartCache={src:buf,out:res};
+    return res;
+  }
+
+  smartBtn.onclick=async function(){
+    stopPreview();
+    smartBtn.disabled=true;smartBtn.textContent='Processing...';
+    try{
+      var res=await smartRender(audioBuf);
+      pushHistory();audioBuf=res;refresh(true);
+      msg.textContent='✔ Smart Boost applied: quiet voice lifted, loud parts kept under control.';
+    }catch(e){msg.textContent='Error: '+e.message;}
+    smartBtn.disabled=false;smartBtn.textContent='✨ Apply Smart Boost';
+  };
+
+  /* ---------- EFFECT PREVIEWS (nothing is changed) ---------- */
+  pvG.onclick=function(){
+    if(pSrc){stopPreview();return;}
+    var r=selRange();
+    play(audioBuf,num(sR),num(eR),pvG,num(gainR),'gain');
+  };
+  pvN.onclick=function(){
+    if(pSrc){stopPreview();return;}
+    var r=selRange(),p=peakOf(audioBuf,r[0],r[1]);
+    if(p<0.0001){msg.textContent='There is no sound in this part.';return;}
+    play(audioBuf,num(sR),num(eR),pvN,0.95/p);
+  };
+  pvS.onclick=async function(){
+    if(pSrc){stopPreview();return;}
+    pvS.textContent='Preparing...';
+    try{
+      var res=await smartRender(audioBuf);
+      pvS.textContent='▶ Preview Smart Boost';
+      play(res,0,res.duration,pvS,1);
+    }catch(e){pvS.textContent='▶ Preview Smart Boost';msg.textContent='Error: '+e.message;}
+  };
+
+  /* ---------- PREVIEW ---------- */
+  var pvLabels=[[prevBtn,'▶ Play selected'],[prevAllBtn,'▶ Play all'],[pvG,'▶ Preview Volume'],[pvN,'▶ Preview Normalize'],[pvS,'▶ Preview Smart Boost']];
+  function stopPreview(){
+    cancelAnimationFrame(playRaf);playPos=-1;nowEl.textContent='';
+    if(pSrc){try{pSrc.onended=null;pSrc.stop();}catch(e){}pSrc=null;}
+    if(pCtx){pCtx.close();pCtx=null;}
+    pGain=null;liveMode='';
+    pvLabels.forEach(function(x){x[0].textContent=x[1];});
+    if(audioBuf&&peaks)draw();
+  }
+  function play(buf,s,e,btn,g,live){
+    if(pSrc){stopPreview();return;}
+    pCtx=new (window.AudioContext||window.webkitAudioContext)();
+    pSrc=pCtx.createBufferSource();pSrc.buffer=buf;
+    pGain=pCtx.createGain();pGain.gain.value=g||1;liveMode=live||'';
+    pSrc.connect(pGain);pGain.connect(pCtx.destination);
+    pSrc.onended=stopPreview;
+    pSrc.start(0,s,e-s);
+    playStart=s;playEnd=e;playT0=pCtx.currentTime;
+    btn.textContent='■ Stop';
+    tick();
+  }
+  function tick(){
+    if(!pCtx)return;
+    playPos=Math.min(playEnd,playStart+pCtx.currentTime-playT0);
+    nowEl.textContent='▶ Now playing at: '+playPos.toFixed(1)+' s / '+audioBuf.duration.toFixed(1)+' s';
+    draw();
+    playRaf=requestAnimationFrame(tick);
+  }
+  prevBtn.onclick=function(){play(audioBuf,num(sR),num(eR),prevBtn,1);};
+  prevAllBtn.onclick=function(){play(audioBuf,0,audioBuf.duration,prevAllBtn,1);};
+
+  /* ---------- DOWNLOAD ---------- */
+  dlBtn.onclick=function(){
+    stopPreview();
+    dlBtn.disabled=true;dlBtn.textContent='Creating...';
+    setTimeout(function(){
+      try{
+        var mp3=toMp3(audioBuf,parseInt(qSel.value,10));
+        var url=URL.createObjectURL(mp3),a=document.createElement('a');
+        a.href=url;a.download='recording-'+Date.now()+'.mp3';
+        document.body.appendChild(a);a.click();a.remove();
+        setTimeout(function(){URL.revokeObjectURL(url);},4000);
+        msg.textContent='✔ MP3 downloaded ('+qSel.value+' kbps).';
+      }catch(e){msg.textContent='Error: '+e.message;}
+      dlBtn.disabled=false;dlBtn.textContent='⬇ Download MP3';
+    },30);
+  };
+
+  /* ---------- MP3 ENCODER ---------- */
+  function i16(f){var o=new Int16Array(f.length);for(var i=0;i<f.length;i++){var s=Math.max(-1,Math.min(1,f[i]));o[i]=s<0?s*32768:s*32767;}return o;}
+
+  function toMp3(ab,kbps){
+    var rate=ab.sampleRate,ch=Math.min(2,ab.numberOfChannels),enc=new lamejs.Mp3Encoder(ch,rate,kbps||128),
+        L=i16(ab.getChannelData(0)),R=ch>1?i16(ab.getChannelData(1)):null,out=[];
+    for(var i=0;i<L.length;i+=1152){
+      var d=ch>1?enc.encodeBuffer(L.subarray(i,i+1152),R.subarray(i,i+1152)):enc.encodeBuffer(L.subarray(i,i+1152));
+      if(d.length)out.push(new Int8Array(d));
+    }
+    var e=enc.flush();if(e.length)out.push(new Int8Array(e));
+    return new Blob(out,{type:'audio/mpeg'});
+  }
+})();
+</script>
