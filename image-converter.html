@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image Converter</title>
+<style>
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --ink:#14212b; --muted:#5b6b78;
+  --line:#cfd8df; --accent:#0b6e8a; --accent-ink:#ffffff; --ok:#1c7a4a; --err:#b3261e;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#10181e; --surface:#18232b; --ink:#e8eef2; --muted:#93a4b1; --line:#2c3b46; --accent:#4cc3e3; --accent-ink:#06222b; --ok:#5ed298; --err:#ff8a80; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif;padding:24px 16px 48px}
+main{max-width:860px;margin:0 auto}
+h1{font-size:1.6rem;margin:0 0 4px}
+p.sub{margin:0 0 20px;color:var(--muted)}
+.drop{border:2px dashed var(--line);background:var(--surface);border-radius:10px;padding:36px 16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.drop:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.drop strong{display:block;font-size:1.1rem}
+.drop span{color:var(--muted);font-size:.9rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:16px}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:end}
+label{display:flex;flex-direction:column;gap:4px;font-size:.88rem;color:var(--muted)}
+select,input[type=number],input[type=color]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:150px}
+input[type=color]{padding:2px;height:38px;min-width:60px}
+input[type=range]{width:160px}
+.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+button{font:inherit;font-weight:600;border:0;border-radius:6px;padding:10px 18px;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.hide{display:none}
+ul{list-style:none;margin:0;padding:0}
+li.item{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+li.item:first-child{border-top:0}
+li.item img{width:64px;height:64px;object-fit:contain;background:repeating-conic-gradient(#8883 0 25%,transparent 0 50%) 50%/12px 12px;border-radius:6px}
+.name{font-weight:600;word-break:break-all}
+.meta{font-size:.85rem;color:var(--muted)}
+.meta.ok{color:var(--ok)} .meta.err{color:var(--err)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.note{font-size:.85rem;color:var(--muted);margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Image Converter</h1>
+  <p class="sub">Convert PNG, JPG, WebP, GIF, BMP, AVIF, ICO and SVG images to JPG, PNG, WebP or SVG. Everything runs in your browser; nothing is uploaded.</p>
+
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose or drop images">
+    <strong>Drop images here or click to choose</strong>
+    <span>Multiple files at once are supported</span>
+  </div>
+  <input type="file" id="file" accept="image/*,.svg,.ico,.bmp,.avif,.heic" multiple class="hide">
+
+  <div class="panel">
+    <div class="row">
+      <label>Output format
+        <select id="fmt">
+          <option value="png">PNG</option>
+          <option value="jpeg">JPG</option>
+          <option value="webp">WebP</option>
+          <option value="svg-embed">SVG (embed, original quality)</option>
+          <option value="svg-trace">SVG (trace, real vector)</option>
+        </select>
+      </label>
+      <label id="qWrap">Quality: <span id="qVal">92</span>%
+        <input type="range" id="q" min="10" max="100" value="92">
+      </label>
+      <label id="bgWrap">Background (for JPG)
+        <input type="color" id="bg" value="#ffffff">
+      </label>
+      <label>Width (px, optional)
+        <input type="number" id="w" min="1" placeholder="original">
+      </label>
+    </div>
+    <div class="row" id="traceRow" style="margin-top:12px">
+      <label>Trace colors: <span id="cVal">16</span>
+        <input type="range" id="colors" min="2" max="64" value="16">
+      </label>
+      <label>Detail
+        <select id="detail">
+          <option value="1">High</option>
+          <option value="2" selected>Medium</option>
+          <option value="4">Low (smaller file)</option>
+        </select>
+      </label>
+    </div>
+    <p class="note" id="svgNote"></p>
+  </div>
+
+  <div class="panel hide" id="listPanel">
+    <ul id="list"></ul>
+    <div class="actions">
+      <button id="convert">Convert</button>
+      <button id="dlAll" class="alt" disabled>Download all</button>
+      <button id="clear" class="alt">Clear</button>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.js"></script>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const drop=$('drop'), fileIn=$('file'), list=$('list'), listPanel=$('listPanel');
+  const fmt=$('fmt'), q=$('q'), qVal=$('qVal'), bg=$('bg'), wIn=$('w');
+  const colors=$('colors'), cVal=$('cVal'), detail=$('detail');
+  const items=[]; // {file, url, out:{blob,name}}
+
+  function updateUI(){
+    const f=fmt.value;
+    $('qWrap').classList.toggle('hide', !(f==='jpeg'||f==='webp'));
+    $('bgWrap').classList.toggle('hide', f!=='jpeg');
+    $('traceRow').classList.toggle('hide', f!=='svg-trace');
+    wIn.parentElement.classList.toggle('hide', f==='svg-embed');
+    $('svgNote').textContent =
+      f==='svg-embed' ? 'Embed: the image is wrapped inside an SVG with no quality loss, but it is not a true vector.' :
+      f==='svg-trace' ? 'Trace: the image is converted to real vector paths. Best for logos and simple graphics; photos produce larger, approximate results.' : '';
+  }
+  fmt.onchange=updateUI; updateUI();
+  q.oninput=()=>qVal.textContent=q.value;
+  colors.oninput=()=>cVal.textContent=colors.value;
+
+  drop.onclick=()=>fileIn.click();
+  drop.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();fileIn.click();} };
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+  drop.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+  fileIn.onchange=()=>{addFiles(fileIn.files);fileIn.value='';};
+  document.addEventListener('paste',e=>{ if(e.clipboardData&&e.clipboardData.files.length) addFiles(e.clipboardData.files); });
+
+  function addFiles(fl){
+    for(const f of fl){
+      const url=URL.createObjectURL(f);
+      const it={file:f,url,out:null};
+      items.push(it); render(it);
+    }
+    listPanel.classList.toggle('hide', !items.length);
+    $('dlAll').disabled=true;
+  }
+
+  function fmtSize(b){return b>1048576?(b/1048576).toFixed(2)+' MB':(b/1024).toFixed(1)+' KB';}
+
+  function render(it){
+    const li=document.createElement('li'); li.className='item'; it.li=li;
+    li.innerHTML='<img alt=""><div><div class="name"></div><div class="meta"></div></div><div></div>';
+    li.querySelector('img').src=it.url;
+    li.querySelector('.name').textContent=it.file.name;
+    li.querySelector('.meta').textContent=fmtSize(it.file.size);
+    list.appendChild(li);
+  }
+
+  function setMeta(it,text,cls){
+    const m=it.li.querySelector('.meta'); m.textContent=text; m.className='meta '+(cls||'');
+  }
+
+  function loadImg(url){
+    return new Promise((res,rej)=>{
+      const im=new Image(); im.onload=()=>res(im); im.onerror=()=>rej(new Error("Your browser cannot read this format"));
+      im.src=url;
+    });
+  }
+
+  function toBlob(canvas,type,quality){
+    return new Promise(res=>canvas.toBlob(res,type,quality));
+  }
+
+  function fileToDataURL(f){
+    return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f);});
+  }
+
+  function drawCanvas(im,width,fill){
+    let w=im.naturalWidth||im.width, h=im.naturalHeight||im.height;
+    if(!w||!h){w=1024;h=1024;}
+    const tw=width&&width>0?Math.round(width):w;
+    const th=Math.round(h*(tw/w));
+    const c=document.createElement('canvas'); c.width=tw; c.height=th;
+    const ctx=c.getContext('2d');
+    if(fill){ctx.fillStyle=fill;ctx.fillRect(0,0,tw,th);}
+    ctx.drawImage(im,0,0,tw,th);
+    return c;
+  }
+
+  async function convertOne(it){
+    const f=fmt.value, base=it.file.name.replace(/\.[^.]+$/,'');
+    const width=parseInt(wIn.value)||0;
+    setMeta(it,'Converting...');
+    const im=await loadImg(it.url);
+    let blob,ext;
+    if(f==='png'||f==='jpeg'||f==='webp'){
+      const c=drawCanvas(im,width,f==='jpeg'?bg.value:null);
+      const mime='image/'+f;
+      blob=await toBlob(c,mime,parseInt(q.value)/100);
+      if(!blob||blob.type!==mime) throw new Error("Your browser does not support this output format");
+      ext=f==='jpeg'?'jpg':f;
+    } else if(f==='svg-embed'){
+      const w=im.naturalWidth||1024,h=im.naturalHeight||1024;
+      let href;
+      if(it.file.type==='image/svg+xml'){ blob=it.file; ext='svg'; }
+      else{
+        href=await fileToDataURL(it.file);
+        const svg=`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><image width="${w}" height="${h}" xlink:href="${href}" href="${href}"/></svg>`;
+        blob=new Blob([svg],{type:'image/svg+xml'}); ext='svg';
+      }
+    } else {
+      if(!window.ImageTracer) throw new Error('Tracer failed to load (internet required)');
+      const c=drawCanvas(im,width||Math.min(im.naturalWidth||800,800),null);
+      const ctx=c.getContext('2d');
+      const data=ctx.getImageData(0,0,c.width,c.height);
+      const s=parseInt(detail.value);
+      const svg=ImageTracer.imagedataToSVG(data,{
+        numberofcolors:parseInt(colors.value),
+        ltres:s, qtres:s, pathomit:8*s, colorsampling:2, blurradius:0,
+        viewbox:true, scale:1
+      });
+      blob=new Blob([svg],{type:'image/svg+xml'}); ext='svg';
+    }
+    it.out={blob,name:base+'.'+ext};
+    const url=URL.createObjectURL(blob);
+    const act=it.li.lastElementChild; act.innerHTML='';
+    const a=document.createElement('a'); a.href=url; a.download=it.out.name;
+    const b=document.createElement('button'); b.textContent='Download'; b.className='alt';
+    a.appendChild(b); act.appendChild(a);
+    setMeta(it,`${fmtSize(it.file.size)} → ${fmtSize(blob.size)} (${ext.toUpperCase()})`,'ok');
+  }
+
+  $('convert').onclick=async()=>{
+    const btn=$('convert'); btn.disabled=true;
+    for(const it of items){
+      try{ await convertOne(it); }
+      catch(e){ it.out=null; setMeta(it,e.message||'Error','err'); }
+    }
+    btn.disabled=false;
+    $('dlAll').disabled=!items.some(i=>i.out);
+  };
+
+  $('dlAll').onclick=()=>{
+    items.filter(i=>i.out).forEach((it,n)=>{
+      setTimeout(()=>{
+        const a=document.createElement('a'); a.href=URL.createObjectURL(it.out.blob); a.download=it.out.name;
+        document.body.appendChild(a); a.click(); a.remove();
+      },n*250);
+    });
+  };
+
+  $('clear').onclick=()=>{
+    items.forEach(i=>URL.revokeObjectURL(i.url)); items.length=0;
+    list.innerHTML=''; listPanel.classList.add('hide');
+  };
+})();
+</script>
+</body>
+</html>
