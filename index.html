@@ -1,7 +1,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-html,body{margin:0!important;padding:0!important; width:100%;height:100%;overflow:hidden;background:#0e0e11}
-.ve{position:fixed;inset:0;width:100%;--pn:#18181c;--ln:#2a2a30;--ac:#22d3ee;font-family:Segoe UI,Arial,sans-serif;color:#e5e7eb;background:#0e0e11;display:grid;touch-action:manipulation;-webkit-tap-highlight-color:transparent;grid-template-columns:68px 310px 1fr;grid-template-rows:52px 1fr 230px;grid-template-areas:"top top top" "rail panel view" "tline tline tline";overflow:hidden}
+.ve{position:relative;width:100%;height:calc(100vh - 70px);--pn:#18181c;--ln:#2a2a30;--ac:#22d3ee;font-family:Segoe UI,Arial,sans-serif;color:#e5e7eb;background:#0e0e11;display:grid;touch-action:manipulation;-webkit-tap-highlight-color:transparent;grid-template-columns:68px 310px 1fr;grid-template-rows:52px 1fr 230px;grid-template-areas:"top top top" "rail panel view" "tline tline tline";overflow:hidden}
 .ve *{box-sizing:border-box}
 .ve button,.ve .b{border:0;border-radius:8px;padding:8px 14px;color:#fff;font-weight:700;font-size:13px;cursor:pointer;background:#2c2c33;display:inline-block;text-decoration:none}
 .ve button:disabled{opacity:.4;cursor:not-allowed}
@@ -52,6 +51,7 @@ html,body{margin:0!important;padding:0!important; width:100%;height:100%;overflo
 .clip.sel{outline:2px solid #fff}
 .clip b{position:absolute;top:0;bottom:0;width:10px;background:#67e8f9;cursor:ew-resize;z-index:5}
 .clip u{position:absolute;top:2px;right:14px;width:16px;height:16px;line-height:16px;text-align:center;font-size:10px;font-style:normal;text-decoration:none;background:#ef4444;color:#fff;border-radius:50%;cursor:pointer;z-index:6}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:min(560px,92vw);background:#7f1d1d;color:#fff;padding:12px 16px;border-radius:10px;font-size:13px;line-height:1.5;z-index:200;display:none;box-shadow:0 8px 24px rgba(0,0,0,.6);cursor:pointer}
 #ctxm{position:fixed;z-index:99;background:#26262c;border:1px solid #3a3a42;border-radius:8px;padding:4px;display:none;min-width:170px;box-shadow:0 8px 24px rgba(0,0,0,.6)}
 #ctxm div{padding:8px 12px;font-size:13px;cursor:pointer;border-radius:6px}
 #ctxm div:hover{background:#3a3a42}
@@ -84,8 +84,6 @@ html,body{margin:0!important;padding:0!important; width:100%;height:100%;overflo
 }
 </style>
 
-
-<div id="navbar"></div>
 <div class="ve" id="veRoot">
   <div id="top">
     <span class="lg">🎬 Editor</span>
@@ -115,8 +113,8 @@ html,body{margin:0!important;padding:0!important; width:100%;height:100%;overflo
       <input type="range" id="spd" min="0.25" max="4" step="0.05" value="1">
       <div class="r" id="spQ" style="margin-top:8px"><button data-s="0.5">0.5x</button><button data-s="1">1x</button><button data-s="1.5">1.5x</button><button data-s="2">2x</button><button data-s="3">3x</button></div>
       <label>Volume of this layer</label><input type="range" id="vl" min="0" max="2" step="0.05" value="1">
-      <div id="vOnly"><label style="display:flex;gap:8px;align-items:center;color:#e5e7eb;font-size:13px"><input type="checkbox" id="vMu"> Mute this video's own sound</label>
-      <div class="r" style="margin-top:8px"><button id="cDt" style="background:#0891b2">🎵 Detach audio as layer</button></div></div>
+      <label style="display:flex;gap:8px;align-items:center;color:#e5e7eb;font-size:13px"><input type="checkbox" id="vMu"> Mute this layer's sound</label>
+      <div id="vOnly" class="r" style="margin-top:8px"><button id="cDt" style="background:#0891b2">🎵 Detach audio as layer</button></div>
       <label>In transition</label><select id="vAi"></select>
       <label>Out transition</label><select id="vAo"></select>
       <label>Transition time (s): <b id="vDuL">0.5</b></label><input type="range" id="vDu" min="0.1" max="2" step="0.1" value="0.5">
@@ -146,10 +144,14 @@ html,body{margin:0!important;padding:0!important; width:100%;height:100%;overflo
 
     <section class="tb" id="tb-a">
       <h4>Audio</h4>
+      <div class="card" style="margin-top:0"><b id="aSel">No layer selected</b><div class="hint" style="margin:4px 0 0">Only the selected layer changes.</div>
+        <label>Volume of selected layer</label><input type="range" id="vl2" min="0" max="2" step="0.05" value="1">
+        <label style="display:flex;gap:8px;align-items:center;color:#e5e7eb;font-size:13px"><input type="checkbox" id="vMu2"> Mute this layer</label></div>
+      <h4 style="margin-top:18px">Master (affects ALL layers of that kind)</h4>
       <label>Video's own sound (all videos)</label>
       <select id="aM"><option value="o">Keep</option><option value="m">Mute (remove all sound)</option><option value="k">Remove voice (karaoke)</option></select>
-      <label>Video's own volume</label><input type="range" id="aV" min="0" max="2" step="0.05" value="1">
-      <label>Added audio / music volume (all)</label><input type="range" id="aA" min="0" max="2" step="0.05" value="1">
+      <label>All videos' own volume</label><input type="range" id="aV" min="0" max="2" step="0.05" value="1">
+      <label>All added audio / music volume</label><input type="range" id="aA" min="0" max="2" step="0.05" value="1">
       <div class="r" style="margin-top:14px"><label class="b" for="mf" style="background:#0891b2">🎵 Add audio / music</label><input type="file" id="mf" accept="video/*,audio/*,image/*,.mp4,.mov,.mkv,.webm,.m4v,.3gp,.mp3,.wav,.m4a,.aac,.ogg,.jpg,.jpeg,.png,.webp,.gif" multiple hidden></div>
       <div class="hint">Every audio file is its own layer (teal bar in the timeline). Select it, then use the Edit tab: trim, split, speed, volume, fade in/out. Drag the bar to move it in time, ✕ to delete. Audio stops at the end of the video.</div>
     </section>
@@ -169,6 +171,7 @@ html,body{margin:0!important;padding:0!important; width:100%;height:100%;overflo
 
   <div id="tline"><div id="tl"></div></div>
   <div id="ctxm"></div>
+  <div id="toast" title="Tap to close"></div>
 </div>
 
 <script>
@@ -184,6 +187,7 @@ spl.connect(sum,0);spl.connect(inv,1);inv.connect(sum);sum.connect(vG);
 var OFF=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?36:30,layers=[],sel=-1,T=0,tSW=0,tST=0,baseAsp=0,curTab='e',playing=0,exporting=0,raf=0,rec,chunks=[],mode='',grab=0,glen=0,drag={},mname='Music',TL=$('tl'),dragY=null,dropIdx=-1,cd=null;
 
 function msg(t){$('msg').textContent=t;}
+var toastT;function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(function(){e.style.display='none';},20000);e.onclick=function(){e.style.display='none';};}
 window.addEventListener('error',function(e){msg('⚠ '+(e.message||'error'));});
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function fmt(t){var m=Math.floor(t/60),s=Math.floor(t%60);return m+':'+(s<10?'0':'')+s;}
@@ -263,6 +267,40 @@ function seekOnce(v,t){
     try{v.currentTime=t;}catch(e){fin();}
   });
 }
+async function sniff(f){
+  var r={cont:'',codec:'',enc:0};
+  try{
+    var hd=new Uint8Array(await f.slice(0,16).arrayBuffer()),
+        h4=String.fromCharCode.apply(null,[].slice.call(hd,4,8)),h0=String.fromCharCode.apply(null,[].slice.call(hd,0,4));
+    if(h4==='ftyp')r.cont='mp4';
+    else if(hd[0]===0x1A&&hd[1]===0x45&&hd[2]===0xDF&&hd[3]===0xA3)r.cont='mkv';
+    else if(h0==='RIFF')r.cont='avi';
+    else if(h0==='FLV'+String.fromCharCode(1))r.cont='flv';
+    else if(h4==='moov'||h4==='mdat'||h4==='free'||h4==='wide')r.cont='mp4';
+    var T={hvc1:'hevc',hev1:'hevc',dvh1:'hevc',dvhe:'hevc',av01:'av1',avc1:'h264',avc3:'h264',vp09:'vp9',mp4v:'mp4v'},CH=16*1048576,seen={};
+    for(var o=0;o<f.size;o+=CH){
+      var txt=new TextDecoder('latin1').decode(new Uint8Array(await f.slice(o,Math.min(f.size,o+CH+8)).arrayBuffer())),m,re=/hvc1|hev1|dvh1|dvhe|av01|avc1|avc3|vp09|mp4v|encv|cenc|cbcs/g;
+      while((m=re.exec(txt)))seen[m[0]]=1;
+      if(seen.encv||seen.cenc||seen.cbcs){r.enc=1;break;}
+      var k;for(k in T)if(seen[k]){r.codec=T[k];break;}
+      if(r.codec)break;
+    }
+  }catch(e){}
+  return r;
+}
+async function explain(f,el){
+  var r=await sniff(f),code=el&&el.error?el.error.code:0,n='"'+f.name+'"';
+  var fix='\n\nFix: video ko H.264 MP4 mein convert karein (HandBrake ya: ffmpeg -i input.mp4 -c:v libx264 -crf 20 -c:a aac output.mp4) aur dobara add karein.';
+  var t;
+  if(r.enc)t=n+' encrypted/DRM-protected hai (course ya streaming app se download hui lagti hai). Browser aisi file nahi khol sakta aur koi editor bhi ise normally nahi khol sakta. Is video ki original (non-protected) file ya screen recording use karein.';
+  else if(r.cont&&r.cont!=='mp4')t=n+' ka naam .mp4 hai lekin andar se ye '+r.cont.toUpperCase()+' container hai, jo yahan nahi chalta.'+fix;
+  else if(r.codec==='hevc')t=n+' HEVC (H.265) codec mein hai jo ye browser nahi chala pa raha. Windows par Microsoft Store se "HEVC Video Extensions" install karne se bhi chal sakti hai.'+fix;
+  else if(r.codec==='av1')t=n+' AV1 codec mein hai jo ye browser/PC decode nahi kar pa raha. Microsoft Store se "AV1 Video Extension" install karein.'+fix;
+  else if(r.codec==='h264')t=n+' H.264 hai, lekin browser ise nahi chala pa raha (error code '+code+'). Ye aksar 10-bit ya 4:4:4 H.264 hoti hai (kuch screen recorders aisa banate hain), ya file adhoori/kharab hoti hai.'+fix;
+  else if(r.codec)t=n+' ka codec ('+r.codec.toUpperCase()+') browser nahi chalata.'+fix;
+  else t=n+': file ke andar koi video codec mila hi nahi (container: '+(r.cont||'pehchana nahi gaya')+', error code '+code+'). File kharab/adhoori ya video ke bina ho sakti hai, ya asal mein mp4 nahi hai.'+fix;
+  toast(t);
+}
 function mb(f){return (f.size/1048576).toFixed(0)+' MB';}
 async function addFiles(list){
   try{await addFiles0(list);}
@@ -276,10 +314,10 @@ async function addFiles0(list){
     var f=fs[i],k=kindOf(f),url=URL.createObjectURL(f);
     if(k==='v'){
       var v=mkOv(url),ok=await waitMeta(v,f.name+' ('+mb(f)+')');
-      if(!ok){msg('Unsupported video: '+f.name);continue;}
+      if(!ok){msg('Unsupported video: '+f.name);await explain(f,v);continue;}
       if(!isFinite(v.duration)){await seekOnce(v,1e7);await seekOnce(v,0);}
       var vw=v.videoWidth,vh=v.videoHeight,d=v.duration;
-      if(!vw||!vh||!isFinite(d)){msg('This browser cannot play the video codec of '+f.name+'. Try an H.264 MP4.');continue;}
+      if(!vw||!vh||!isFinite(d)){msg('Video codec not supported: '+f.name);await explain(f,v);continue;}
       if(!baseAsp)baseAsp=vw/vh;
       msg('Preparing first frame...');await seekOnce(v,Math.min(0.05,d/2));
       var g=geo(),size=Math.round(Math.min(100,100*g[1]*vw/(g[0]*vh))*10)/10,t1=r2(t+d);
@@ -308,8 +346,9 @@ function info(){
     $('tL').textContent='Layer '+(sel+1)+' · source '+L.vs.toFixed(1)+' → '+L.ve.toFixed(1)+' s · plays '+((L.ve-L.vs)/L.vsp).toFixed(1)+' s | Total '+tot.toFixed(1)+' s';
     $('spL').textContent=L.vsp.toFixed(2);
     $('vAi').value=L.ai;$('vAo').value=L.ao;$('vDu').value=L.di;$('vDuL').textContent=(+L.di).toFixed(1);
-    $('vl').value=L.vol/100;$('vMu').checked=!!L.mute;$('vOnly').style.display=V?'block':'none';
-  }else $('tL').textContent=layers.length?'Select a video or audio layer in the timeline':'No video yet';
+    $('vl').value=L.vol/100;$('vl2').value=L.vol/100;$('vMu').checked=$('vMu2').checked=!!L.mute;$('vOnly').style.display=V?'flex':'none';$('aSel').textContent=(L.k==='a'?'🎵 ':'🎞 ')+L.name;
+  }else $('aSel').textContent=layers.length?'Select a video or audio layer in the timeline':'No layer yet';
+  if(!L)$('tL').textContent=layers.length?'Select a video or audio layer in the timeline':'No video yet';
   $('zL').textContent=(V?V.z:1).toFixed(1);
   tl();
 }
@@ -475,7 +514,7 @@ function syncA(L,t){
   if(Math.abs(a.currentTime-st)>(run?.35:.05))a.currentTime=Math.min(st,Math.max(0,ve-.02));
   if(L.ai!=='none'&&L.di>0&&lt<L.di)f*=lt/L.di;
   if(L.ao!=='none'&&L.du>0&&len-lt<L.du)f*=(len-lt)/L.du;
-  if(L.g)L.g.gain.value=L.vol/100*Math.max(0,Math.min(1,f));
+  if(L.g)L.g.gain.value=L.mute?0:L.vol/100*Math.max(0,Math.min(1,f));
   if(run){if(a.paused){var pr=a.play();if(pr&&pr.catch)pr.catch(function(){});}}else if(!a.paused)a.pause();
 }
 function syncOv(L,t){
@@ -544,14 +583,18 @@ $('tS').oninput=function(){var L=SM();if(!L)return;L.vs=Math.max(0,Math.min(n('t
 $('tE').oninput=function(){var L=SM();if(!L)return;L.ve=Math.min(L.d,Math.max(n('tE'),L.vs+.2));retime(L);seekT(Math.max(0,L.t1-.05));};
 $('spd').addEventListener('input',function(){var L=SM();if(!L)return;L.vsp=n('spd');retime(L);});
 $('spQ').onclick=function(e){var s=e.target.dataset.s,L=SM();if(!s||!L)return;L.vsp=+s;retime(L);info();draw();};
-$('vMu').oninput=function(){var L=SV();if(!L)return;L.mute=this.checked;if(L.g)L.g.gain.value=L.mute?0:L.vol/100;};
+function setMute(c){var L=SM();if(!L)return;L.mute=c;if(L.k==='v'&&L.g)L.g.gain.value=c?0:L.vol/100;if(!playing)draw();}
+$('vMu').oninput=function(){setMute(this.checked);};
+$('vMu2').oninput=function(){setMute(this.checked);};
 $('cDt').onclick=function(){
   var L=SV();if(!L)return;
   var o={k:'a',v:mkA(L.url),url:L.url,name:L.name+' (audio)',d:L.d,vs:L.vs,ve:L.ve,vsp:L.vsp,t0:L.t0,t1:L.t1,vol:L.vol,fsz:L.fsz};
   L.mute=true;if(L.g)L.g.gain.value=0;
   addL(o);msg('🎵 Audio detached as its own layer. The video itself is now silent.');
 };
-$('vl').oninput=function(){var L=SM();if(!L)return;L.vol=n('vl')*100;if(L.g&&!(L.k==='v'&&L.mute))L.g.gain.value=n('vl');};
+function setVol(v){var L=SM();if(!L)return;L.vol=v*100;if(L.k==='v'&&L.g&&!L.mute)L.g.gain.value=v;if(!playing)draw();}
+$('vl').oninput=function(){setVol(n('vl'));};
+$('vl2').oninput=function(){setVol(n('vl2'));};
 [['zm','z'],['px','px'],['py','py'],['br','br'],['ct','ct'],['sa','sa']].forEach(function(a){
   $(a[0]).addEventListener('input',function(){var L=SV();if(L)L[a[1]]=n(a[0]);});
 });
@@ -724,7 +767,7 @@ async function renderAudio(tot){
     return cache[u];
   }
   for(var i=0;i<layers.length;i++){
-    var L=layers[i];if(L.k!=='v'&&L.k!=='a')continue;if(L.k==='v'&&L.mute)continue;
+    var L=layers[i];if(L.k!=='v'&&L.k!=='a')continue;if(L.mute)continue;
     var b=await dec(L.url);if(!b)continue;
     var s=oc.createBufferSource(),g=oc.createGain(),isA=L.k==='a',len=(L.ve-L.vs)/L.vsp,v0=L.vol/100;
     s.buffer=b;s.playbackRate.value=L.vsp;g.gain.value=v0;
@@ -817,7 +860,12 @@ $('ex').onclick=async function(){
   rec.start();play();
 };
 
+/* editor fills the screen below whatever navbar/header is above it */
+function fitH(){
+  var e=$('veRoot'),top=e.getBoundingClientRect().top+(window.pageYOffset||0);
+  e.style.height=Math.max(480,window.innerHeight-top)+'px';
+}
+fitH();window.addEventListener('resize',fitH);window.addEventListener('load',fitH);setTimeout(fitH,300);
 rl();info();draw();
 })();
 </script>
-<script src="/navbar.js"></script>
