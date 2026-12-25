@@ -7,7 +7,7 @@
     { label: 'video converter', href: '/video-converter.html' },
     { label: 'Audio Recorder', href: '/pc-audio-recorder.html' },
     { label: 'Image converter', href: '/image-converter.html' },
-    { label: 'Image converter', href: '/downloader.html' },
+    { label: 'Downloader', href: '/downloader.html' },
     { label: 'Contact', href: '/contact.html' }
   ];
   var CTA = { label: 'Get Started', href: '/contact.html' };
